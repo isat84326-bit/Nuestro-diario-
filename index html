@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌸 Nuestro Diario</title>
+<style>
+* {margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif;}
+:root {
+  --fondo: #0f172a;
+  --tarjeta: #1e293b;
+  --texto: #f1f5f9;
+  --resaltado: #f472b6;
+}
+body {background: var(--fondo); color: var(--texto); min-height: 100vh; padding-bottom: 60px;}
+
+/* PANTALLA DE INICIO */
+.pantalla-inicio {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #fff8f9 0%, #ffe8ec 50%, #fcdfe3 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+  overflow: hidden;
+}
+.pantalla-inicio.oculta { opacity: 0; visibility: hidden; }
+
+.flor { position: absolute; font-size: 80px; opacity: 0.85; }
+.flor1 { top: 20px; right: 10px; transform: rotate(15deg); }
+.flor2 { top: 120px; right: 60px; font-size: 55px; transform: rotate(-10deg); }
+.flor3 { bottom: 80px; left: 10px; font-size: 70px; transform: rotate(-20deg); }
+.flor4 { bottom: 40px; right: 20px; font-size: 90px; transform: rotate(10deg); }
+.flor5 { top: 200px; left: 5px; font-size: 50px; transform: rotate(25deg); }
+
+.caja-inicio {
+  background: rgba(255,255,255,0.7);
+  padding: 24px 36px;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 4px 30px rgba(180,100,120,0.15);
+  z-index: 10;
+}
+.caja-inicio h1 { color: #8b3a5c; font-size: 24px; margin-bottom: 8px; }
+.caja-inicio p { color: #a06880; font-size: 14px; }
+
+/* Encabezado y navegación */
+header {background: linear-gradient(135deg, #8b3a5c, #b85c80); padding: 25px 20px; text-align: center;}
+header h1 {font-size: 26px; margin-bottom: 5px;}
+header p {opacity: 0.85; font-size: 14px;}
+
+.navegacion {display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 15px; position: sticky; top: 0; background: rgba(15,23,42,0.95); z-index: 50;}
+.nav-btn {padding: 9px 16px; background: var(--tarjeta); border: none; color: var(--texto); border-radius: 20px; cursor: pointer; font-size: 14px; transition: 0.2s;}
+.nav-btn.activo {background: var(--resaltado); color: #1e1e2f;}
+
+/* Secciones */
+.seccion {display: none; padding: 20px; max-width: 650px; margin: 0 auto;}
+.seccion.visible {display: block; animation: aparecer 0.3s ease;}
+@keyframes aparecer {from {opacity: 0; transform: translateY(8px);} to {opacity: 1; transform: translateY(0);}}
+.seccion h2 {font-size: 20px; margin-bottom: 15px; color: var(--resaltado); display: flex; align-items: center; gap: 8px;}
+
+/* Caja de escritura */
+.caja-entrada {width: 100%; min-height: 90px; background: #334155; border: none; border-radius: 12px; padding: 12px; color: white; font-size: 15px; resize: vertical; margin-bottom: 10px;}
+.boton-enviar {background: linear-gradient(90deg, #f472b6, #ec4899); border: none; padding: 10px 24px; border-radius: 20px; color: white; font-weight: 600; cursor: pointer; transition: 0.2s;}
+.boton-enviar:hover {transform: scale(1.03);}
+
+/* Notitas compartidas */
+.lista-entradas {margin-top: 20px; display: flex; flex-direction: column; gap: 12px;}
+.entrada {background: var(--tarjeta); padding: 14px; border-radius: 12px; border-left: 3px solid var(--resaltado); animation: entradaAparecer 0.4s ease;}
+@keyframes entradaAparecer {from {opacity: 0; transform: scale(0.95);} to {opacity: 1; transform: scale(1);}}
+.entrada .fecha {font-size: 12px; opacity: 0.6; margin-bottom: 6px;}
+.entrada .autor {font-size: 12px; color: var(--resaltado); margin-bottom: 4px; font-weight: 600;}
+.sin-entradas {text-align: center; padding: 30px; opacity: 0.5; font-style: italic;}
+.cargando {text-align: center; padding: 15px; color: var(--resaltado); font-size: 14px;}
+
+/* Chat */
+.contenedor-chat {display: flex; flex-direction: column; gap: 12px; margin-top: 15px; min-height: 300px;}
+.mensaje {padding: 12px 16px; border-radius: 18px; max-width: 85%; line-height: 1.5;}
+.mensaje.tuyo {background: linear-gradient(90deg, #f472b6, #ec4899); color: white; align-self: flex-end; border-bottom-right-radius: 6px;}
+.mensaje.ia {background: #334155; color: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 6px;}
+.mensaje .etiqueta {font-size: 11px; opacity: 0.7; margin-bottom: 4px; display: block;}
+.aviso-proximamente {background: rgba(244,114,182,0.1); border: 1px dashed #f472b6; padding: 15px; border-radius: 10px; text-align: center; color: #fbcfe8; font-size: 14px; margin-bottom: 15px;}
+
+.pie {position: fixed; bottom: 0; left: 0; right: 0; text-align: center; padding: 12px; background: rgba(15,23,42,0.9); font-size: 12px; opacity: 0.5;}
+</style>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// TU CONFIGURACIÓN DE FIREBASE — ¡ya está lista! ✅
+const firebaseConfig = {
+  apiKey: "AIzaSyD7CLEh3KpM4LQneQwYBkBE3YARaiflSCk",
+  authDomain: "nuestro-diario-74e8c.firebaseapp.com",
+  projectId: "nuestro-diario-74e8c",
+  storageBucket: "nuestro-diario-74e8c.firebasestorage.app",
+  messagingSenderId: "421675250960",
+  appId: "1:421675250960:web:bb03da39c2942da4b2e195",
+  measurementId: "G-P9K0N3YE5L"
+};
+
+// Inicializar Firebase
+const app = firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+</script>
+</head>
+<body>
+
+<!-- PANTALLA DE INICIO -->
+<div class="pantalla-inicio" id="pantallaInicio">
+  <div class="flor flor1">🌺</div>
+  <div class="flor flor2">🌸</div>
+  <div class="flor flor3">🌺</div>
+  <div class="flor flor4">🌸</div>
+  <div class="flor flor5">🌷</div>
+  <div class="caja-inicio">
+    <h1>🌸 Nuestro diario</h1>
+    <p>Un lugar solo para nosotros ✨</p>
+  </div>
+</div>
+
+<header>
+  <h1>📖 Nuestro Espacio Compartido</h1>
+  <p>Un lugar solo para nosotros ✨</p>
+</header>
+
+<nav class="navegacion">
+  <button class="nav-btn activo" onclick="mostrarSeccion('hoy')">📝 Hoy</button>
+  <button class="nav-btn" onclick="mostrarSeccion('mensajes')">💌 Mensajes</button>
+  <button class="nav-btn" onclick="mostrarSeccion('lista')">🎯 Juntos</button>
+  <button class="nav-btn" onclick="mostrarSeccion('metas')">🌱 Metas</button>
+  <button class="nav-btn" onclick="mostrarSeccion('reflexiones')">💭 Pensar</button>
+  <button class="nav-btn" onclick="mostrarSeccion('chat')">🤖 Charlas</button>
+</nav>
+
+<!-- SECCIONES -->
+<section class="seccion visible" id="hoy">
+  <h2>📝 ¿Qué te pasó hoy?</h2>
+  <textarea class="caja-entrada" id="texto-hoy" placeholder="Escribí algo..."></textarea>
+  <button class="boton-enviar" onclick="guardarNota('hoy')">Guardar ✨</button>
+  <div class="lista-entradas" id="lista-hoy"><p class="cargando">Cargando notitas...</p></div>
+</section>
+
+<section class="seccion" id="mensajes">
+  <h2>💌 Mensajes entre nosotros</h2>
+  <textarea class="caja-entrada" id="texto-mensajes" placeholder="Escribí algo especial..."></textarea>
+  <button class="boton-enviar" onclick="guardarNota('mensajes')">Enviar 💌</button>
+  <div class="lista-entradas" id="lista-mensajes"><p class="cargando">Cargando notitas...</p></div>
+</section>
+
+<section class="seccion" id="lista">
+  <h2>🎯 Cosas que queremos hacer juntos</h2>
+  <textarea class="caja-entrada" id="texto-lista" placeholder="Un viaje, una película..."></textarea>
+  <button class="boton-enviar" onclick="guardarNota('lista')">Agregar 🎯</button>
+  <div class="lista-entradas" id="lista-lista"><p class="cargando">Cargando notitas...</p></div>
+</section>
+
+<section class="seccion" id="metas">
+  <h2>🌱 Nuestras metas</h2>
+  <textarea class="caja-entrada" id="texto-metas" placeholder="¿Qué queremos lograr?"></textarea>
+  <button class="boton-enviar" onclick="guardarNota('metas')">Apuntar 🌱</button>
+  <div class="lista-entradas" id="lista-metas"><p class="cargando">Cargando notitas...</p></div>
+</section>
+
+<section class="seccion" id="reflexiones">
+  <h2>💭 Pensamientos profundos</h2>
+  <textarea class="caja-entrada" id="texto-reflexiones" placeholder="Algo que estés pensando..."></textarea>
+  <button class="boton-enviar" onclick="guardarNota('reflexiones')">Compartir 💭</button>
+  <div class="lista-entradas" id="lista-reflexiones"><p class="cargando">Cargando notitas...</p></div>
+</section>
+
+<section class="seccion" id="chat">
+  <h2>🤖 Charlas e Ideas</h2>
+  <div class="aviso-proximamente">✨ Próximamente conectada — por ahora escribí abajo</div>
+  <div class="contenedor-chat" id="caja-chat"></div>
+  <textarea class="caja-entrada" id="texto-chat" placeholder="Por ahora escribe abajo ✨"></textarea>
+  <button class="boton-enviar" onclick="enviarChat()">Enviar 💬</button>
+</section>
+
+<footer class="pie">Conectados, siempre ✨</footer>
+
+<script>
+// Pedir nombre
+const TU_NOMBRE = prompt("¿Quién sos? Escribí tu nombre:");
+if (!TU_NOMBRE) window.location.reload();
+
+// Pantalla de inicio
+const pantallaInicio = document.getElementById('pantallaInicio');
+pantallaInicio.addEventListener('click', () => pantallaInicio.classList.add('oculta'));
+setTimeout(() => pantallaInicio.classList.add('oculta'), 3500);
+
+// Cambiar pestaña
+let seccionActiva = 'hoy';
+function mostrarSeccion(nombre) {
+  seccionActiva = nombre;
+  document.querySelectorAll('.seccion').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('activo'));
+  document.getElementById(nombre).classList.add('visible');
+  event.target.classList.add('activo');
+  if (nombre !== 'chat') escucharNotas(nombre);
+}
+
+// GUARDAR NOTA
+async function guardarNota(coleccion) {
+  const texto = document.getElementById(`texto-${coleccion}`).value.trim();
+  if (!texto) { alert("Escribí algo primero ✨"); return; }
+  
+  await db.collection(coleccion).add({
+    autor: TU_NOMBRE,
+    texto: texto,
+    fecha: new Date().toLocaleString('es-AR')
+  });
+  
+  document.getElementById(`texto-${coleccion}`).value = '';
+}
+
+// ESCUCHAR NOTAS EN TIEMPO REAL
+function escucharNotas(coleccion) {
+  const contenedor = document.getElementById(`lista-${coleccion}`);
+  
+  db.collection(coleccion)
+    .orderBy('fecha', 'desc')
+    .onSnapshot((snapshot) => {
+      if (snapshot.empty) {
+        contenedor.innerHTML = '<p class="sin-entradas">Todavía no hay nada. ¡Sé el primero en escribir! ✨</p>';
+        return;
+      }
+      
+      contenedor.innerHTML = snapshot.docs.map(doc => {
+        const e = doc.data();
+        return `
+          <div class="entrada">
+            <div class="autor">✍️ ${e.autor}</div>
+            <div class="fecha">📅 ${e.fecha}</div>
+            <div>${e.texto.replace(/\n/g, '<br>')}</div>
+          </div>
+        `;
+      }).join('');
+    });
+}
+
+// Chat
+function enviarChat() {
+  const texto = document.getElementById('texto-chat').value.trim();
+  if (!texto) return;
+  const caja = document.getElementById('caja-chat');
+  caja.innerHTML += `<div class="mensaje tuyo"><span class="etiqueta">${TU_NOMBRE}</span>${texto}</div>`;
+  document.getElementById('texto-chat').value = '';
+  caja.scrollTop = caja.scrollHeight;
+  setTimeout(() => {
+    caja.innerHTML += `<div class="mensaje ia"><span class="etiqueta">🤖</span>¡Guardado! ✨ Pronto charlamos de verdad 💫</div>`;
+    caja.scrollTop = caja.scrollHeight;
+  }, 600);
+}
+
+// Cargar al iniciar
+escucharNotas('hoy');
+</script>
+</body>
+</html>
